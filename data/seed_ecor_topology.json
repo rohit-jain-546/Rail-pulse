@@ -332,14 +332,56 @@
       "train_class": "SUPERFAST",
       "priority_rank": 2,
       "direction": "DN",
-      "max_speed_kmph": 110,
+      "max_speed_kmph": 95,
       "halts": [
-        {"station_code": "BHC", "stop_sequence": 1, "sched_arr_min_day": 585, "sched_dep_min_day": 590, "is_commercial_halt": true, "scheduled_dwell_m": 5},
-        {"station_code": "JJKR", "stop_sequence": 2, "sched_arr_min_day": 620, "sched_dep_min_day": 622, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "CTC", "stop_sequence": 3, "sched_arr_min_day": 680, "sched_dep_min_day": 685, "is_commercial_halt": true, "scheduled_dwell_m": 5},
-        {"station_code": "BBS", "stop_sequence": 4, "sched_arr_min_day": 725, "sched_dep_min_day": 730, "is_commercial_halt": true, "scheduled_dwell_m": 5},
-        {"station_code": "KUR", "stop_sequence": 5, "sched_arr_min_day": 755, "sched_dep_min_day": 760, "is_commercial_halt": true, "scheduled_dwell_m": 5},
-        {"station_code": "PURI", "stop_sequence": 6, "sched_arr_min_day": 840, "sched_dep_min_day": 840, "is_commercial_halt": true, "scheduled_dwell_m": 0}
+        {
+          "station_code": "BHC",
+          "stop_sequence": 1,
+          "sched_arr_min_day": 585,
+          "sched_dep_min_day": 590,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 5
+        },
+        {
+          "station_code": "JJKR",
+          "stop_sequence": 2,
+          "sched_arr_min_day": 620,
+          "sched_dep_min_day": 622,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "CTC",
+          "stop_sequence": 3,
+          "sched_arr_min_day": 680,
+          "sched_dep_min_day": 685,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 5
+        },
+        {
+          "station_code": "BBS",
+          "stop_sequence": 4,
+          "sched_arr_min_day": 725,
+          "sched_dep_min_day": 730,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 5
+        },
+        {
+          "station_code": "KUR",
+          "stop_sequence": 5,
+          "sched_arr_min_day": 755,
+          "sched_dep_min_day": 760,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 5
+        },
+        {
+          "station_code": "PURI",
+          "stop_sequence": 6,
+          "sched_arr_min_day": 840,
+          "sched_dep_min_day": 840,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 0
+        }
       ]
     },
     {
@@ -348,14 +390,56 @@
       "train_class": "VANDE_BHARAT",
       "priority_rank": 1,
       "direction": "DN",
-      "max_speed_kmph": 130,
+      "max_speed_kmph": 160,
       "halts": [
-        {"station_code": "BHC", "stop_sequence": 1, "sched_arr_min_day": 615, "sched_dep_min_day": 617, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "JJKR", "stop_sequence": 2, "sched_arr_min_day": 645, "sched_dep_min_day": 647, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "CTC", "stop_sequence": 3, "sched_arr_min_day": 698, "sched_dep_min_day": 700, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "BBS", "stop_sequence": 4, "sched_arr_min_day": 730, "sched_dep_min_day": 732, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "KUR", "stop_sequence": 5, "sched_arr_min_day": 752, "sched_dep_min_day": 754, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "PURI", "stop_sequence": 6, "sched_arr_min_day": 815, "sched_dep_min_day": 815, "is_commercial_halt": true, "scheduled_dwell_m": 0}
+        {
+          "station_code": "BHC",
+          "stop_sequence": 1,
+          "sched_arr_min_day": 615,
+          "sched_dep_min_day": 617,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "JJKR",
+          "stop_sequence": 2,
+          "sched_arr_min_day": 645,
+          "sched_dep_min_day": 647,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "CTC",
+          "stop_sequence": 3,
+          "sched_arr_min_day": 698,
+          "sched_dep_min_day": 700,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "BBS",
+          "stop_sequence": 4,
+          "sched_arr_min_day": 730,
+          "sched_dep_min_day": 732,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "KUR",
+          "stop_sequence": 5,
+          "sched_arr_min_day": 752,
+          "sched_dep_min_day": 754,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "PURI",
+          "stop_sequence": 6,
+          "sched_arr_min_day": 815,
+          "sched_dep_min_day": 815,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 0
+        }
       ]
     },
     {
@@ -364,14 +448,56 @@
       "train_class": "EXPRESS",
       "priority_rank": 3,
       "direction": "UP",
-      "max_speed_kmph": 110,
+      "max_speed_kmph": 90,
       "halts": [
-        {"station_code": "PURI", "stop_sequence": 1, "sched_arr_min_day": 840, "sched_dep_min_day": 840, "is_commercial_halt": true, "scheduled_dwell_m": 0},
-        {"station_code": "KUR", "stop_sequence": 2, "sched_arr_min_day": 870, "sched_dep_min_day": 872, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "BBS", "stop_sequence": 3, "sched_arr_min_day": 890, "sched_dep_min_day": 892, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "CTC", "stop_sequence": 4, "sched_arr_min_day": 920, "sched_dep_min_day": 922, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "JJKR", "stop_sequence": 5, "sched_arr_min_day": 970, "sched_dep_min_day": 972, "is_commercial_halt": true, "scheduled_dwell_m": 2},
-        {"station_code": "BHC", "stop_sequence": 6, "sched_arr_min_day": 1002, "sched_dep_min_day": 1002, "is_commercial_halt": true, "scheduled_dwell_m": 0}
+        {
+          "station_code": "PURI",
+          "stop_sequence": 1,
+          "sched_arr_min_day": 840,
+          "sched_dep_min_day": 840,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 0
+        },
+        {
+          "station_code": "KUR",
+          "stop_sequence": 2,
+          "sched_arr_min_day": 870,
+          "sched_dep_min_day": 872,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "BBS",
+          "stop_sequence": 3,
+          "sched_arr_min_day": 890,
+          "sched_dep_min_day": 892,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "CTC",
+          "stop_sequence": 4,
+          "sched_arr_min_day": 920,
+          "sched_dep_min_day": 922,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "JJKR",
+          "stop_sequence": 5,
+          "sched_arr_min_day": 970,
+          "sched_dep_min_day": 972,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 2
+        },
+        {
+          "station_code": "BHC",
+          "stop_sequence": 6,
+          "sched_arr_min_day": 1002,
+          "sched_dep_min_day": 1002,
+          "is_commercial_halt": true,
+          "scheduled_dwell_m": 0
+        }
       ]
     }
   ]

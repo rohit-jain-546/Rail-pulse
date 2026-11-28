@@ -185,7 +185,13 @@ export function getArrivalPrediction(
     const p90 = formatEpochTo12Hour(p90Epoch);
     return {
       destinationCode: targetStop?.station_code ?? destinationCode,
-      destinationName: targetStop?.station_name ?? 'Bhubaneswar',
+      destinationName:
+        targetStop?.station_name ??
+        (destinationCode === 'HWH'
+          ? 'Howrah Junction'
+          : destinationCode === 'KGP'
+            ? 'Kharagpur Junction'
+            : 'Bhubaneswar'),
       expectedTime: p50,
       likelyWindow: `${p10} – ${p90}`,
       worstCaseTime: p90,
@@ -472,6 +478,39 @@ export function getDelayCauses(
   }
 
   if (trainNo === '12821') {
+    const isSER = Boolean(trainObj?.lon != null && trainObj.lon > 87.0);
+
+    if (isSER) {
+      return [
+        {
+          id: 'cause-ser-1',
+          title: 'Freight Precedence Ahead',
+          tag: '~14 min delay',
+          tagType: 'confirmed',
+          explanation:
+            'A slow goods train is ahead toward Mecheda, adding about 14 mins to your journey.',
+          locationName: 'Between Santragachi & Uluberia',
+          coordinates: [88.196, 22.525],
+          popupTitle: 'Goods Freight Precedence',
+          popupMessage: 'Goods rake regulated on track ahead toward Mecheda.',
+          highlightType: 'freight_zone',
+        },
+        {
+          id: 'cause-ser-2',
+          title: 'Regulated at Santragachi',
+          tag: '~12 min wait',
+          tagType: 'projected',
+          explanation:
+            'Your train will pause briefly at Santragachi for line clearance.',
+          locationName: 'Santragachi Junction (SRC)',
+          coordinates: [88.277, 22.585],
+          popupTitle: 'Regulated at Santragachi',
+          popupMessage: 'Regulation at Santragachi approach for platform line availability.',
+          highlightType: 'cuttack_loop',
+        },
+      ];
+    }
+
     return [
       {
         id: 'cause-2',

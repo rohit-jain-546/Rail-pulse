@@ -314,6 +314,22 @@ export const ArrivalConnectionCard: React.FC = () => {
                 </span>
               )}
 
+              {activeTrain && (
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold border shadow-2xs tabular-nums whitespace-nowrap ${
+                    Math.round(activeTrain.speed_kmph ?? 0) === 0
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : Math.round(activeTrain.speed_kmph ?? 0) >= 140
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-slate-100 text-slate-800 border-slate-200'
+                  }`}
+                >
+                  {Math.round(activeTrain.speed_kmph ?? 0) > 0
+                    ? `${Math.round(activeTrain.speed_kmph ?? 0)} km/h`
+                    : '0 km/h • Halted'}
+                </span>
+              )}
+
               <span
                 className={`sm:hidden inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-mono font-bold whitespace-nowrap ${isKolkata
                   ? 'bg-amber-50 text-amber-900 border-amber-300'

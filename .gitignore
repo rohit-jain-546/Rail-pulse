@@ -35,6 +35,7 @@ data/postgres_data/
 
 # Testing & Coverage
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 
@@ -47,9 +48,13 @@ htmlcov/
 
 # Antigravity artifacts
 .system_generated/
+*.log
 
-# Frontend / Node
+# Frontend / Node / Mobile
+node_modules/
 frontend/node_modules/
+mobile/node_modules/
+.expo/
 *.tsbuildinfo
 .vite/
 !frontend/dist/

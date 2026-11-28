@@ -93,7 +93,7 @@ class RoadTransferCacheModel(Base):
 
     from_station = Column(String(10), ForeignKey("stations.station_code"), primary_key=True)
     to_station = Column(String(10), primary_key=True)
-    highway_name = Column(String(50))
+    highway_name = Column(String(128))
     distance_km = Column(Float, nullable=False)
     base_drive_mins = Column(Float, nullable=False)
     typical_peak_drive_mins = Column(Float, nullable=False)

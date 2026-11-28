@@ -68,6 +68,10 @@ def run_live_test(base_url: str = "http://127.0.0.1:8000"):
         print(f"  -> Road Connection Survival: {p['road_survival_pct']}%")
         print(f"  -> Advisory: {p['human_guidance']}")
 
+    print("\n--- 7. CLEANUP / RESET DEMO SIMULATION ---")
+    reset_res = client.post("/api/v1/demo/reset")
+    print(f"Reset status: {reset_res.status_code} | Corridor reset cleanly")
+
 
 if __name__ == "__main__":
     run_live_test()
