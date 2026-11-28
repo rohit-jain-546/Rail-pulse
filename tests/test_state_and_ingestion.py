@@ -525,20 +525,20 @@ async def test_random_goods_train_slows_predicts_accuracy_and_adds_delay_only_af
 async def test_high_speed_warp_interval_station_halt_detection():
     """Verify train halts at scheduled station even when advancing at 30x/60x speed multiplier."""
     provider = DemoSimulationProvider(speed_multiplier=60.0)
-    # Position Vande Bharat 1.0 km before CTC (115.0 km). At 60x speed and 130 km/h,
-    # a 1.5s tick moves 3.25 km, which would skip a naive 0.8 km distance check.
-    provider._trains["22895"]["chainage_km"] = 114.0
-    provider._trains["22895"]["next_station"] = "CTC"
-    provider._trains["22895"]["speed_kmph"] = 130.0
-    provider._trains["22895"]["status"] = "RUNNING_HIGH_SPEED"
+    # Position Dhauli Express 1.0 km before CTC (115.0 km). At 60x speed and 95 km/h,
+    # a 1.5s tick moves 2.38 km, which would skip a naive 0.8 km distance check.
+    provider._trains["12821"]["chainage_km"] = 114.0
+    provider._trains["12821"]["next_station"] = "CTC"
+    provider._trains["12821"]["speed_kmph"] = 95.0
+    provider._trains["12821"]["status"] = "RUNNING_NORMAL"
 
     await provider.advance_simulation(elapsed_wall_seconds=1.5)
 
-    vande = provider._trains["22895"]
-    assert vande["status"] == "AT_STATION_HALT"
-    assert vande["current_station"] == "CTC"
-    assert vande["speed_kmph"] == 0.0
-    assert vande["chainage_km"] == 115.0
+    dhauli = provider._trains["12821"]
+    assert dhauli["status"] == "AT_STATION_HALT"
+    assert dhauli["current_station"] == "CTC"
+    assert dhauli["speed_kmph"] == 0.0
+    assert dhauli["chainage_km"] == 115.0
 
 
 @pytest.mark.asyncio

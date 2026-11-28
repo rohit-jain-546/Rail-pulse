@@ -678,14 +678,20 @@ export function getStationTimeline(
     forecast.station_timeline &&
     forecast.station_timeline.length > 0
   ) {
-    const lastIdx = forecast.station_timeline.length - 1;
+    // For Vande Bharat (22895) on ECoR, show only its actual commercial stops (BBS & PURI)
+    const rawStops =
+      trainNo === '22895' && !isKolkata
+        ? forecast.station_timeline.filter((s) => s.is_commercial_halt)
+        : forecast.station_timeline;
+    const stopsToRender = rawStops.length > 0 ? rawStops : forecast.station_timeline;
+    const lastIdx = stopsToRender.length - 1;
     let currentAssigned = false;
     const junctionCodes = [
       'HWH', 'SRC', 'MCA', 'PKU', 'KGP',
       'BHC', 'JKPR', 'CTC', 'BRAG', 'BBS', 'KUR', 'PURI',
     ];
 
-    return forecast.station_timeline.map((fcStop, idx) => {
+    return stopsToRender.map((fcStop, idx) => {
       const isTerminus = idx === lastIdx;
       const isPassed = hasLiveTrain
         ? isUp
