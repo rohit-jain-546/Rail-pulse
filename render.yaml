@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: rail-pulse
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: MAPBOX_ACCESS_TOKEN
+        sync: false
+      - key: WORKERS
+        value: "1"
