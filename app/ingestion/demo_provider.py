@@ -239,12 +239,12 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "name": "Howrah-Puri Vande Bharat Express",
                     "direction": "DN",
                     "priority_rank": 1,
-                    "chainage_km": 60.0,
+                    "chainage_km": 46.0,
                     "speed_kmph": 160.0,
                     "delay_mins": 2.0,
                     "status": "RUNNING_HIGH_SPEED",
                     "current_station": None,
-                    "next_station": "NRG",
+                    "next_station": "BBS",
                 },
                 "18410": {
                     "name": "Sri Jagannath Express",
@@ -324,7 +324,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "delay_mins": 0.0,
                         "status": "RUNNING_HIGH_SPEED",
                         "current_station": None,
-                        "next_station": "NRG",
+                        "next_station": "BBS",
                     },
                     "18410": {
                         "name": "Sri Jagannath Express",
@@ -912,18 +912,26 @@ class DemoSimulationProvider(CorridorDataProvider):
                     max(float(val["start_km"]), float(val["end_km"])),
                 ))
 
-        def _next_stn(direction: str, km: float) -> str | None:
+        def _next_stn(direction: str, km: float, train_no: str | None = None) -> str | None:
             if not stations_asc:
                 return None
+            if train_no and train_no in self._trains_master:
+                master_halts = self._trains_master[train_no].get("halts", [])
+                halt_codes = {h["station_code"] for h in master_halts}
+                candidate_stns = [s for s in stations_asc if s["station_code"] in halt_codes]
+            else:
+                candidate_stns = stations_asc
+            if not candidate_stns:
+                candidate_stns = stations_asc
             if direction == "DN":
-                for s in stations_asc:
+                for s in candidate_stns:
                     if float(s["chainage_km"]) > km + 0.1:
                         return s["station_code"]
-                return stations_asc[-1]["station_code"]
-            for s in reversed(stations_asc):
+                return candidate_stns[-1]["station_code"]
+            for s in reversed(candidate_stns):
                 if float(s["chainage_km"]) < km - 0.1:
                     return s["station_code"]
-            return stations_asc[0]["station_code"]
+            return candidate_stns[0]["station_code"]
 
         # Natural priority overtake: automatically hold lower-priority DN train (e.g. 12821)
         # in the next loop-capable station when trailing higher-priority train (22895) closes <= 18 km
@@ -946,7 +954,12 @@ class DemoSimulationProvider(CorridorDataProvider):
                 d == "DN" and lo <= d_km_now <= hi
                 for d, lo, hi in active_freight_zones
             )
-            if 0.0 < gap_now <= 18.0 and not dhauli_in_freight:
+            if (
+                0.0 < gap_now <= 18.0
+                and not dhauli_in_freight
+                and vande_st.get("status") != "CRAWLING_FREIGHT_DRAG"
+                and float(vande_st.get("speed_kmph", 0.0)) > 60.0
+            ):
                 next_dn_loop = next(
                     (
                         s
@@ -1129,7 +1142,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         t["status"] = "CRAWLING_FREIGHT_DRAG" if in_freight_zone else "RUNNING_NORMAL"
                         t["speed_kmph"] = 29.0 if in_freight_zone else base_speed
                     t["current_station"] = None
-                    t["next_station"] = _next_stn("DN", t["chainage_km"])
+                    t["next_station"] = _next_stn("DN", t["chainage_km"], t_no)
                     if "22895" in self._trains:
                         self._trains["22895"].pop("_cruise_override_speed", None)
                         if (
@@ -1195,7 +1208,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     t["status"] = "CRAWLING_FREIGHT_DRAG" if in_freight_zone else base_status
                     t["speed_kmph"] = 29.0 if in_freight_zone else base_speed
                     t["current_station"] = None
-                    t["next_station"] = _next_stn(t["direction"], t["chainage_km"])
+                    t["next_station"] = _next_stn(t["direction"], t["chainage_km"], t_no)
                 continue
 
             corridor_end_km = float(self.stations[-1]["chainage_km"]) if self.stations else 206.0
@@ -1244,7 +1257,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                                 t["_halt_elapsed_secs"] = 0.0
                                 halted = True
                     if not halted and (not nxt_code or new_km >= stn_km_by_code.get(nxt_code, -1.0)):
-                        t["next_station"] = _next_stn("DN", new_km)
+                        t["next_station"] = _next_stn("DN", new_km, t_no)
             else:
                 new_km = max(0.0, old_km - dist_moved)
                 for g in self._hidden_goods_trains:
@@ -1285,7 +1298,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                                 t["_halt_elapsed_secs"] = 0.0
                                 halted = True
                     if not halted and (not nxt_code or new_km <= stn_km_by_code.get(nxt_code, 999.0)):
-                        t["next_station"] = _next_stn("UP", new_km)
+                        t["next_station"] = _next_stn("UP", new_km, t_no)
 
             # Immediately exit freight crawl status/speed once train crosses clear of the block
             still_in_freight = any(

@@ -401,40 +401,16 @@
           "scheduled_dwell_m": 2
         },
         {
-          "station_code": "JJKR",
-          "stop_sequence": 2,
-          "sched_arr_min_day": 645,
-          "sched_dep_min_day": 647,
-          "is_commercial_halt": true,
-          "scheduled_dwell_m": 2
-        },
-        {
-          "station_code": "CTC",
-          "stop_sequence": 3,
-          "sched_arr_min_day": 698,
-          "sched_dep_min_day": 700,
-          "is_commercial_halt": true,
-          "scheduled_dwell_m": 2
-        },
-        {
           "station_code": "BBS",
-          "stop_sequence": 4,
+          "stop_sequence": 2,
           "sched_arr_min_day": 730,
           "sched_dep_min_day": 732,
           "is_commercial_halt": true,
           "scheduled_dwell_m": 2
         },
         {
-          "station_code": "KUR",
-          "stop_sequence": 5,
-          "sched_arr_min_day": 752,
-          "sched_dep_min_day": 754,
-          "is_commercial_halt": true,
-          "scheduled_dwell_m": 2
-        },
-        {
           "station_code": "PURI",
-          "stop_sequence": 6,
+          "stop_sequence": 3,
           "sched_arr_min_day": 815,
           "sched_dep_min_day": 815,
           "is_commercial_halt": true,
