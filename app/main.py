@@ -198,10 +198,6 @@ fonts_dir = dist_dir / "fonts"
 if fonts_dir.exists():
     app.mount("/fonts", StaticFiles(directory=str(fonts_dir)), name="fonts")
 
-static_dir = BASE_DIR / "frontend" / "static"
-if static_dir.exists():
-    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
-
 # Mount API Routers
 app.include_router(health.router, prefix="/api/v1")
 app.include_router(corridor.router, prefix="/api/v1/corridor")

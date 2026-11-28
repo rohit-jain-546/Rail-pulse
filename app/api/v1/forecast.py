@@ -319,10 +319,16 @@ async def predict_cascade_unified(
             })
 
     # 6. Freight shadow
+    active_block_id = active_freight_shadow.get("block_id") if active_freight_shadow else "NONE"
+    active_penalty = (
+        int(freight_penalties.get(active_block_id, 20.0))
+        if active_block_id != "NONE"
+        else 0
+    )
     freight_shadow_dict = {
-        "block": active_freight_shadow.get("block_id", "DN_CTC_BRAG") if active_freight_shadow else "NONE",
+        "block": active_block_id,
         "fsi_score": active_freight_shadow.get("str_value", 1.85) if active_freight_shadow else 1.0,
-        "penalty_mins": int(freight_penalties.get("DN_CTC_BRAG", 20.0)),
+        "penalty_mins": active_penalty,
     }
 
     # 7. Connection audit & rescue
