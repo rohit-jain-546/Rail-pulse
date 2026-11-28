@@ -961,7 +961,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     self._hold_until_overtaken = True
                     self._overtake_target_km = float(next_dn_loop["chainage_km"])
                     self._overtake_target_code = str(next_dn_loop["station_code"])
-                    self._overtake_min_hold_secs = 0.0
+                    self._overtake_min_hold_secs = 720.0  # 12 min realistic loop hold for signal clearance & pass
 
         for t_no, t in self._trains.items():
             if t.get("status") == "AT_TERMINUS":

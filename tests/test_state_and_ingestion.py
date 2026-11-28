@@ -262,15 +262,16 @@ async def test_natural_priority_overtake_without_manual_trigger():
             break
     assert saw_natural_hold
 
-    # Advance until 22895 passes KUR + 3 km naturally and releases 12821 back to 95 km/h
+    # Advance until 22895 passes KUR + 3 km and 12m loop hold completes, releasing 12821 back to 95 km/h
     released = False
-    for _ in range(25):
+    for _ in range(32):
         await provider.advance_simulation(elapsed_wall_seconds=1.0)
         d = provider._trains["12821"]
         v = provider._trains["22895"]
         if not provider._hold_until_overtaken and v["chainage_km"] > d["chainage_km"]:
             released = True
             assert d["speed_kmph"] == 95.0
+            assert d["delay_mins"] >= 10.0
             break
     assert released
 

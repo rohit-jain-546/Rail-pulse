@@ -219,11 +219,7 @@ def simulate_corridor_overtakes(
                 if (-300 <= headway_gap_secs <= max_gap_secs) and (
                     available_loops > len(loop_occupancy[stn_code])
                 ):
-                    hold_mins = (
-                        16.0
-                        if base_delay_mins >= 25.0
-                        else round(min(6.0, max(2.0, (headway_gap_secs / 60.0) + (3.0 / trail_speed) * 60.0)), 1)
-                    )
+                    hold_mins = 16.0 if base_delay_mins >= 25.0 else 12.0
                     total_loop_hold_mins += hold_mins
                     accumulated_delay_mins += hold_mins
                     overtakes_count += 1
