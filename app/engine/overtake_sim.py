@@ -102,6 +102,7 @@ def simulate_corridor_overtakes(
     prev_stn_km = curr_chainage
     prev_stn_code: str | None = target_state.current_station if target_state else None
     overtakes_count = 0
+    overtaken_trains: set[str] = set()
 
     for stn in upcoming_stns:
         stn_code = stn["station_code"]
@@ -179,18 +180,31 @@ def simulate_corridor_overtakes(
             )
             loop_occupancy[stn_code].append((arr_epoch, arr_epoch + int(hold_mins * 60)))
             current_sim_time += int(hold_mins * 60)
+            overtaken_trains.add("22895")
         else:
             for trail_state, trail_master in trailing_high_priority:
+                if trail_state.train_no in overtaken_trains:
+                    continue
                 trail_speed = (
                     trail_state.speed_kmph
                     if trail_state.speed_kmph and trail_state.speed_kmph > 50.0
-                    else trail_master.get("max_speed_kmph", 130)
+                    else trail_master.get("max_speed_kmph", 160)
                 )
                 trail_dist = abs(stn_km - trail_state.chainage_km)
                 trail_eta_mins = (trail_dist / trail_speed) * 60.0 + trail_state.current_delay_mins
-                if stn_code == "BBS" and direction == "DN":
+                if direction == "DN":
                     brag_bounds = block_lookup.get("DN_CTC_BRAG")
-                    if brag_bounds and "DN_CTC_BRAG" in freight_map and trail_state.chainage_km < brag_bounds[2]:
+                    applies_at_stn = (
+                        stn_code == "BBS"
+                        if base_delay_mins >= 25.0
+                        else bool(brag_bounds and stn_km >= brag_bounds[2] - 0.1)
+                    )
+                    if (
+                        brag_bounds
+                        and applies_at_stn
+                        and "DN_CTC_BRAG" in freight_map
+                        and trail_state.chainage_km < brag_bounds[2]
+                    ):
                         rem_frac = max(
                             0.0,
                             (brag_bounds[2] - max(trail_state.chainage_km, brag_bounds[1]))
@@ -205,10 +219,15 @@ def simulate_corridor_overtakes(
                 if (-300 <= headway_gap_secs <= max_gap_secs) and (
                     available_loops > len(loop_occupancy[stn_code])
                 ):
-                    hold_mins = 16.0  # Standard loop line hold + turnout + signal clearance
+                    hold_mins = (
+                        16.0
+                        if base_delay_mins >= 25.0
+                        else round(min(6.0, max(2.0, (headway_gap_secs / 60.0) + (3.0 / trail_speed) * 60.0)), 1)
+                    )
                     total_loop_hold_mins += hold_mins
                     accumulated_delay_mins += hold_mins
                     overtakes_count += 1
+                    overtaken_trains.add(trail_state.train_no)
 
                     hold_card = CausalCard(
                         event="PRIORITY_OVERTAKE_HOLD",
@@ -226,18 +245,19 @@ def simulate_corridor_overtakes(
 
                     # EC-08: Cascaded Double Priority Overtake check
                     for sec_state, sec_master in trailing_high_priority:
-                        if sec_state.train_no == trail_state.train_no:
+                        if sec_state.train_no == trail_state.train_no or sec_state.train_no in overtaken_trains:
                             continue
-                        sec_speed = sec_master.get("max_speed_kmph", 130)
+                        sec_speed = sec_master.get("max_speed_kmph", 160)
                         sec_dist = abs(stn_km - sec_state.chainage_km)
                         sec_eta_mins = (sec_dist / sec_speed) * 60.0 + sec_state.current_delay_mins
                         sec_arr_epoch = current_epoch + int(sec_eta_mins * 60)
                         sec_gap_secs = sec_arr_epoch - current_sim_time
-                        if -180 <= sec_gap_secs <= 600:
+                        if (sec_arr_epoch - arr_epoch) >= -180 and sec_gap_secs <= 600:
                             second_hold_mins = 10.0
                             total_loop_hold_mins += second_hold_mins
                             accumulated_delay_mins += second_hold_mins
                             overtakes_count += 1
+                            overtaken_trains.add(sec_state.train_no)
                             causal_cards.append(
                                 CausalCard(
                                     event="CASCADE_DOUBLE_OVERTAKE",

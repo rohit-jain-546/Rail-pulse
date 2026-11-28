@@ -118,7 +118,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "direction": "DN",
                     "priority_rank": 1,
                     "chainage_km": 32.0,
-                    "speed_kmph": 130.0,
+                    "speed_kmph": 160.0,
                     "delay_mins": 2.0,
                     "status": "RUNNING_HIGH_SPEED",
                     "current_station": None,
@@ -129,7 +129,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "direction": "UP",
                     "priority_rank": 2,
                     "chainage_km": 91.0,
-                    "speed_kmph": 105.0,
+                    "speed_kmph": 95.0,
                     "delay_mins": 4.0,
                     "status": "RUNNING_NORMAL",
                     "current_station": None,
@@ -169,7 +169,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "direction": "UP",
                     "priority_rank": 3,
                     "chainage_km": 155.0,
-                    "speed_kmph": 110.0,
+                    "speed_kmph": 90.0,
                     "delay_mins": 0.0,
                     "status": "RUNNING_NORMAL",
                     "current_station": None,
@@ -200,7 +200,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "direction": "DN",
                     "priority_rank": 1,
                     "chainage_km": 143.0,  # Passing Bhubaneswar closing fast on mainline
-                    "speed_kmph": 130.0,
+                    "speed_kmph": 160.0,
                     "delay_mins": 2.0,
                     "status": "RUNNING_HIGH_SPEED",
                     "current_station": None,
@@ -211,7 +211,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "direction": "UP",
                     "priority_rank": 3,
                     "chainage_km": 180.0,  # Approaching Khurda Road from Puri
-                    "speed_kmph": 95.0,
+                    "speed_kmph": 90.0,
                     "delay_mins": 5.0,
                     "status": "RUNNING_NORMAL",
                     "current_station": None,
@@ -240,7 +240,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "direction": "DN",
                     "priority_rank": 1,
                     "chainage_km": 60.0,
-                    "speed_kmph": 130.0,
+                    "speed_kmph": 160.0,
                     "delay_mins": 2.0,
                     "status": "RUNNING_HIGH_SPEED",
                     "current_station": None,
@@ -251,7 +251,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     "direction": "UP",
                     "priority_rank": 3,
                     "chainage_km": 155.0,
-                    "speed_kmph": 110.0,
+                    "speed_kmph": 90.0,
                     "delay_mins": 5.0,
                     "status": "RUNNING_NORMAL",
                     "current_station": None,
@@ -262,7 +262,7 @@ class DemoSimulationProvider(CorridorDataProvider):
             self.rain_mm_hr = 2.0
             self.weather_condition = "OVERCAST"
         else:
-            # Clean "Where Is My Train" baseline: all trains running on time, clear tracks
+            # Clean "Where Is My Train" baseline: distinct cruise speeds per train class
             if self.corridor_id == "SER_HWH_KGP":
                 self._trains = {
                     "12821": {
@@ -270,7 +270,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "direction": "DN",
                         "priority_rank": 2,
                         "chainage_km": 58.0,
-                        "speed_kmph": 110.0,
+                        "speed_kmph": 95.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_NORMAL",
                         "current_station": None,
@@ -281,7 +281,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "direction": "DN",
                         "priority_rank": 1,
                         "chainage_km": 20.0,
-                        "speed_kmph": 130.0,
+                        "speed_kmph": 160.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_HIGH_SPEED",
                         "current_station": None,
@@ -292,7 +292,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "direction": "UP",
                         "priority_rank": 2,
                         "chainage_km": 95.0,
-                        "speed_kmph": 110.0,
+                        "speed_kmph": 95.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_NORMAL",
                         "current_station": None,
@@ -309,7 +309,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "direction": "DN",
                         "priority_rank": 2,
                         "chainage_km": 115.0,  # Departing Cuttack on time
-                        "speed_kmph": 110.0,
+                        "speed_kmph": 95.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_NORMAL",
                         "current_station": None,
@@ -320,7 +320,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "direction": "DN",
                         "priority_rank": 1,
                         "chainage_km": 60.0,
-                        "speed_kmph": 130.0,
+                        "speed_kmph": 160.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_HIGH_SPEED",
                         "current_station": None,
@@ -331,7 +331,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                         "direction": "UP",
                         "priority_rank": 3,
                         "chainage_km": 155.0,
-                        "speed_kmph": 110.0,
+                        "speed_kmph": 90.0,
                         "delay_mins": 0.0,
                         "status": "RUNNING_NORMAL",
                         "current_station": None,
@@ -401,6 +401,18 @@ class DemoSimulationProvider(CorridorDataProvider):
         self._trains_master = {
             t["train_no"]: t for t in self.topology.get("trains", [])
         }
+
+    def _base_speed_for_train(self, t_no: str, t: dict[str, Any]) -> float:
+        """Returns nominal cruising speed (km/h) for a train from override or topology master."""
+        if t.get("_cruise_override_speed"):
+            return float(t["_cruise_override_speed"])
+        master = self._trains_master.get(t_no)
+        if master and master.get("max_speed_kmph"):
+            return float(master["max_speed_kmph"])
+        rank = int(t.get("priority_rank", 2))
+        if rank == 1:
+            return 160.0
+        return 90.0 if rank >= 3 else 95.0
 
     def _compute_current_delay(self, t_no: str) -> float:
         """
@@ -772,10 +784,7 @@ class DemoSimulationProvider(CorridorDataProvider):
         if res.clearance_station:
             goods["clearance_station"] = res.clearance_station
 
-        base_speed = float(
-            train_state.get("_cruise_override_speed")
-            or (130.0 if train_state["priority_rank"] == 1 else 110.0)
-        )
+        base_speed = self._base_speed_for_train(train_no, train_state)
         dist_goods_rem = max(0.5, abs(float(goods["clearance_km"]) - float(goods["chainage_km"])))
         dist_train_rem = max(0.5, abs(float(goods["clearance_km"]) - t_km))
         freight_rem_mins = (dist_goods_rem / max(10.0, float(goods["speed_kmph"]))) * 60.0
@@ -916,6 +925,44 @@ class DemoSimulationProvider(CorridorDataProvider):
                     return s["station_code"]
             return stations_asc[0]["station_code"]
 
+        # Natural priority overtake: automatically hold lower-priority DN train (e.g. 12821)
+        # in the next loop-capable station when trailing higher-priority train (22895) closes <= 18 km
+        dhauli_st = self._trains.get("12821")
+        vande_st = self._trains.get("22895")
+        if (
+            not self._hold_until_overtaken
+            and not self._initial_scenario_mode
+            and dhauli_st
+            and vande_st
+            and dhauli_st.get("status") != "AT_TERMINUS"
+            and vande_st.get("status") != "AT_TERMINUS"
+            and dhauli_st.get("direction") == vande_st.get("direction") == "DN"
+            and stations_asc
+        ):
+            d_km_now = float(dhauli_st["chainage_km"])
+            gap_now = d_km_now - vande_km
+            corridor_end = float(stations_asc[-1]["chainage_km"])
+            dhauli_in_freight = any(
+                d == "DN" and lo <= d_km_now <= hi
+                for d, lo, hi in active_freight_zones
+            )
+            if 0.0 < gap_now <= 18.0 and not dhauli_in_freight:
+                next_dn_loop = next(
+                    (
+                        s
+                        for s in stations_asc
+                        if float(s["chainage_km"]) >= d_km_now - 0.1
+                        and float(s["chainage_km"]) < corridor_end
+                        and s.get("passenger_loops_dn", 0) > 0
+                    ),
+                    None,
+                )
+                if next_dn_loop is not None and (float(next_dn_loop["chainage_km"]) - vande_km) <= 22.0:
+                    self._hold_until_overtaken = True
+                    self._overtake_target_km = float(next_dn_loop["chainage_km"])
+                    self._overtake_target_code = str(next_dn_loop["station_code"])
+                    self._overtake_min_hold_secs = 0.0
+
         for t_no, t in self._trains.items():
             if t.get("status") == "AT_TERMINUS":
                 t["speed_kmph"] = 0.0
@@ -932,9 +979,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                 and t_no == "22895"
             ):
                 in_freight_zone = False
-            base_speed = float(
-                t.get("_cruise_override_speed") or (130.0 if t["priority_rank"] == 1 else 110.0)
-            )
+            base_speed = self._base_speed_for_train(t_no, t)
             base_status = "RUNNING_HIGH_SPEED" if t["priority_rank"] == 1 else "RUNNING_NORMAL"
 
             effective_delta_hours = delta_hours
@@ -1082,7 +1127,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                     t.pop("_overtake_hold_secs", None)
                     if not cause_active:
                         t["status"] = "CRAWLING_FREIGHT_DRAG" if in_freight_zone else "RUNNING_NORMAL"
-                        t["speed_kmph"] = 29.0 if in_freight_zone else 110.0
+                        t["speed_kmph"] = 29.0 if in_freight_zone else base_speed
                     t["current_station"] = None
                     t["next_station"] = _next_stn("DN", t["chainage_km"])
                     if "22895" in self._trains:
@@ -1091,7 +1136,9 @@ class DemoSimulationProvider(CorridorDataProvider):
                             not self._active_cause_effects.get("22895")
                             and self._trains["22895"]["status"] != "CRAWLING_FREIGHT_DRAG"
                         ):
-                            self._trains["22895"]["speed_kmph"] = 130.0
+                            self._trains["22895"]["speed_kmph"] = self._base_speed_for_train(
+                                "22895", self._trains["22895"]
+                            )
                 elif (
                     t["status"] == "AT_STATION_HALT"
                     and t.get("current_station") == target_code
@@ -1135,7 +1182,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                             self._hold_until_overtaken = False
                     if not in_freight_zone and not cause_active:
                         t["status"] = "RUNNING_NORMAL"
-                        t["speed_kmph"] = 110.0
+                        t["speed_kmph"] = base_speed
                         t["current_station"] = None
 
             # If train is halted at a commercial station, dwell for its scheduled duration
@@ -1347,9 +1394,7 @@ class DemoSimulationProvider(CorridorDataProvider):
         self._active_causes[train_no] = unique_causes
         if train_no in self._trains:
             t = self._trains[train_no]
-            base_speed = float(
-                t.get("_cruise_override_speed") or (130.0 if t["priority_rank"] == 1 else 110.0)
-            )
+            base_speed = self._base_speed_for_train(train_no, t)
             base_status = "RUNNING_HIGH_SPEED" if t["priority_rank"] == 1 else "RUNNING_NORMAL"
 
             # Preserve remaining time for causes still active; enqueue newly added timed causes
@@ -1497,7 +1542,7 @@ class DemoSimulationProvider(CorridorDataProvider):
                 dhauli["status"] = "RUNNING_NORMAL"
                 dhauli["current_station"] = None
         else:
-            dhauli["speed_kmph"] = 110.0
+            dhauli["speed_kmph"] = self._base_speed_for_train("12821", dhauli)
             dhauli["status"] = "RUNNING_NORMAL"
             dhauli["current_station"] = None
 

@@ -205,14 +205,14 @@ async def test_overtake_hold_is_gap_gated_until_vande_bharat_is_close():
     provider._trains["22895"]["chainage_km"] = 60.0
     provider._trains["12821"]["chainage_km"] = 120.0
     provider._trains["12821"]["status"] = "RUNNING_NORMAL"
-    provider._trains["12821"]["speed_kmph"] = 110.0
+    provider._trains["12821"]["speed_kmph"] = 95.0
 
     await provider.trigger_live_overtake()
     await provider.advance_simulation(elapsed_wall_seconds=2.0)
 
     dhauli = provider._trains["12821"]
     assert dhauli["status"] == "RUNNING_NORMAL"
-    assert dhauli["speed_kmph"] == 110.0
+    assert dhauli["speed_kmph"] == 95.0
     assert dhauli["chainage_km"] > 120.0
 
     # Bring 22895 within 18 km of target loop and put 12821 just before loop
@@ -233,8 +233,46 @@ async def test_overtake_hold_is_gap_gated_until_vande_bharat_is_close():
     provider._trains["22895"]["chainage_km"] = target_km + 4.0
     await provider.advance_simulation(elapsed_wall_seconds=2.0)
     assert dhauli["status"] == "RUNNING_NORMAL"
-    assert dhauli["speed_kmph"] == 110.0
+    assert dhauli["speed_kmph"] == 95.0
     assert not provider._hold_until_overtaken
+
+
+@pytest.mark.asyncio
+async def test_natural_priority_overtake_without_manual_trigger():
+    """Verify 12821 naturally holds in an upcoming loop when faster 22895 closes in, then resumes."""
+    provider = DemoSimulationProvider(speed_multiplier=30.0)
+    assert provider._trains["22895"]["speed_kmph"] == 160.0
+    assert provider._trains["12821"]["speed_kmph"] == 95.0
+    assert not provider._hold_until_overtaken
+
+    # Position 12821 approaching Khurda Road (KUR, 162 km) with 22895 10 km behind
+    provider._trains["12821"]["chainage_km"] = 158.0
+    provider._trains["12821"]["next_station"] = "KUR"
+    provider._trains["22895"]["chainage_km"] = 148.0
+    provider._trains["22895"]["next_station"] = "KUR"
+
+    # Advance until 12821 naturally holds in KUR loop
+    saw_natural_hold = False
+    for _ in range(15):
+        await provider.advance_simulation(elapsed_wall_seconds=1.0)
+        d = provider._trains["12821"]
+        if d["status"] == "AT_STATION_HALT" and d.get("current_station") == "KUR" and provider._hold_until_overtaken:
+            saw_natural_hold = True
+            assert d["speed_kmph"] == 0.0
+            break
+    assert saw_natural_hold
+
+    # Advance until 22895 passes KUR + 3 km naturally and releases 12821 back to 95 km/h
+    released = False
+    for _ in range(25):
+        await provider.advance_simulation(elapsed_wall_seconds=1.0)
+        d = provider._trains["12821"]
+        v = provider._trains["22895"]
+        if not provider._hold_until_overtaken and v["chainage_km"] > d["chainage_km"]:
+            released = True
+            assert d["speed_kmph"] == 95.0
+            break
+    assert released
 
 
 @pytest.mark.asyncio
@@ -270,14 +308,14 @@ async def test_cause_physics_slows_and_stops_train_then_resumes_original_speed()
     )
     assert provider._trains["22895"]["speed_kmph"] == 30.0
     assert provider._trains["22895"]["status"] == "TSR_CAUTION"
-    assert provider._trains["18410"]["speed_kmph"] == 110.0
+    assert provider._trains["18410"]["speed_kmph"] == 90.0
 
     # Advance through TSR zone (~20 sim mins = 120 wall secs at 10x)
     for _ in range(30):
         await provider.advance_simulation(elapsed_wall_seconds=4.5)
 
     assert provider.get_remaining_cause_delay("22895") == 0.0
-    assert provider._trains["22895"]["speed_kmph"] == 130.0
+    assert provider._trains["22895"]["speed_kmph"] == 160.0
     assert provider._trains["22895"]["status"] == "RUNNING_HIGH_SPEED"
 
     # 2. Full-stop cause (PLATFORM_HOLD +10m at 0 km/h) on UP train 18410 + ETA invariance check
@@ -316,10 +354,10 @@ async def test_cause_physics_slows_and_stops_train_then_resumes_original_speed()
     )
     assert abs(sim_mid.timeline[-1].projected_arr_epoch - sim_start.timeline[-1].projected_arr_epoch) <= 5
 
-    # Advance remaining 5+ sim minutes: hold expires and 18410 resumes original 110 km/h speed
+    # Advance remaining 5+ sim minutes: hold expires and 18410 resumes original 90 km/h speed
     await provider.advance_simulation(elapsed_wall_seconds=35.0)
     assert provider.get_remaining_cause_delay("18410") == 0.0
-    assert provider._trains["18410"]["speed_kmph"] == 110.0
+    assert provider._trains["18410"]["speed_kmph"] == 90.0
     assert provider._trains["18410"]["status"] == "RUNNING_NORMAL"
     assert provider._trains["18410"]["chainage_km"] < held_km
 
@@ -446,7 +484,7 @@ async def test_random_goods_train_slows_predicts_accuracy_and_adds_delay_only_af
     dhauli0 = next(t for t in snap0["trains"] if t.train_no == "12821")
     assert snap0["phantom_freights"] == []
     assert dhauli0.current_delay_mins == 0.0
-    assert dhauli0.speed_kmph == 110.0
+    assert dhauli0.speed_kmph == 95.0
 
     # Place 12821 just outside the 3 km slowdown zone first: stays full speed, 0 delay
     g = provider._hidden_goods_trains[0]
@@ -454,7 +492,7 @@ async def test_random_goods_train_slows_predicts_accuracy_and_adds_delay_only_af
     await provider.advance_simulation(elapsed_wall_seconds=0.3)
     snap_before = await provider.get_corridor_snapshot()
     dhauli_before = next(t for t in snap_before["trains"] if t.train_no == "12821")
-    assert dhauli_before.speed_kmph == 110.0
+    assert dhauli_before.speed_kmph == 95.0
     assert dhauli_before.current_delay_mins == 0.0
     assert snap_before["phantom_freights"] == []
 

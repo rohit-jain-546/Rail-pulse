@@ -750,6 +750,71 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({ isModal = false }) => 
       {/* MapLibre WebGL Canvas Container */}
       <div ref={mapContainerRef} className="w-full h-full" />
 
+      {/* Live Train Speeds HUD Strip (Top-Left on Desktop, interactive selector) */}
+      <div className="hidden md:flex flex-wrap items-center gap-1.5 absolute top-3 left-3 z-10 max-w-[calc(100%-390px)] pointer-events-auto">
+        {activeSnapshot.trains.map((t) => {
+          const isSelected = t.train_no === selectedTrain;
+          const spd = Math.round(t.speed_kmph ?? 0);
+          const isStopped = spd === 0;
+          const isSlowed = spd > 0 && spd <= 45;
+          const shortName =
+            t.train_no === '22895'
+              ? 'Vande Bharat'
+              : t.train_no === '12821' || t.train_no === '12822'
+                ? 'Dhauli'
+                : t.train_no === '18410'
+                  ? 'Jagannath'
+                  : t.train_name.split(' ')[0];
+
+          return (
+            <button
+              key={t.train_no}
+              type="button"
+              onClick={() => setSelectedTrain(t.train_no)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl backdrop-blur-sm border shadow-sm text-xs transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-[#0F294A] text-white border-[#0F294A] ring-2 ring-orange-400/50'
+                  : 'bg-white/95 text-slate-800 border-slate-200/90 hover:bg-slate-50'
+              }`}
+              title={`${t.train_no} ${t.train_name} (${t.direction}) — ${
+                isStopped ? (t.current_station ? `Halted at ${t.current_station}` : 'Halted') : `${spd} km/h`
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isSelected ? 'bg-orange-400' : 'bg-blue-500'
+                }`}
+              />
+              <span className="font-mono font-bold tabular-nums">{t.train_no}</span>
+              <span className={`font-medium truncate max-w-[85px] ${isSelected ? 'text-slate-200' : 'text-slate-500'}`}>
+                {shortName}
+              </span>
+              <span
+                className={`font-mono font-bold tabular-nums px-1.5 py-0.5 rounded-md text-[11px] ${
+                  isStopped
+                    ? isSelected
+                      ? 'bg-amber-400/20 text-amber-200'
+                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                    : isSlowed
+                      ? isSelected
+                        ? 'bg-orange-400/25 text-orange-200'
+                        : 'bg-orange-50 text-orange-800 border border-orange-200'
+                      : spd >= 140
+                        ? isSelected
+                          ? 'bg-emerald-400/25 text-emerald-200'
+                          : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : isSelected
+                          ? 'bg-white/15 text-white'
+                          : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                {isStopped ? (t.current_station ? `0 km/h · ${t.current_station}` : '0 km/h') : `${spd} km/h`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Floating Camera Preset Bar (4-col grid on mobile, docked top-right on desktop) */}
       <div
         className={`absolute top-3 left-3 right-3 md:left-auto md:right-3 z-10 grid ${
