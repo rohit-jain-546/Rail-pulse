@@ -296,7 +296,7 @@
       "train_class": "Express",
       "priority_rank": 2,
       "direction": "DN",
-      "max_speed_kmph": 110,
+      "max_speed_kmph": 95,
       "halts": [
         {
           "station_code": "HWH",
@@ -338,7 +338,7 @@
       "train_class": "Vande Bharat",
       "priority_rank": 1,
       "direction": "DN",
-      "max_speed_kmph": 130,
+      "max_speed_kmph": 160,
       "halts": [
         {
           "station_code": "HWH",
@@ -372,7 +372,7 @@
       "train_class": "Express",
       "priority_rank": 2,
       "direction": "UP",
-      "max_speed_kmph": 110,
+      "max_speed_kmph": 95,
       "halts": [
         {
           "station_code": "KGP",
