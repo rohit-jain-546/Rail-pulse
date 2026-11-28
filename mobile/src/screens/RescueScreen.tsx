@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatIstTime } from '../config/apiConfig';
+import { getStationsForCorridor } from '../services/mockFallback';
 import { useRailStore } from '../stores/useRailStore';
 
-const ECOR_DESTINATIONS = ['CTC', 'BBS', 'KUR', 'PURI'];
-const SER_DESTINATIONS = ['HWH', 'SRC', 'MCA', 'KGP'];
+const BUFFERS = [10, 15, 20, 30];
 
 export const RescueScreen: React.FC = () => {
   const {
@@ -12,13 +12,17 @@ export const RescueScreen: React.FC = () => {
     selectedTrain,
     passengerStatus,
     destinationCode,
+    transferBufferMins,
     rescue,
     setPassengerStatus,
     setDestinationCode,
+    setTransferBufferMins,
   } = useRailStore();
   const [cabBooked, setCabBooked] = useState(false);
-  const destinations =
-    activeCorridorId === 'SER_HWH_KGP' ? SER_DESTINATIONS : ECOR_DESTINATIONS;
+
+  const isKolkata = activeCorridorId === 'SER_HWH_KGP';
+  const destinations = getStationsForCorridor(activeCorridorId);
+  const highwayLabel = isKolkata ? 'Kona Expressway' : 'NH-16';
 
   const survival = rescue?.survival_probability_pct ?? 0;
   const riskColor =
@@ -31,8 +35,8 @@ export const RescueScreen: React.FC = () => {
   const handleBookCab = () => {
     setCabBooked(true);
     Alert.alert(
-      'NH-16 Rescue Cab Reserved (Demo)',
-      `Pickup arranged at ${rescue?.bailout_plan?.deboard_station_name ?? 'Cuttack Junction'} to ${rescue?.bailout_plan?.destination_station_name ?? destinationCode}.`
+      `${highwayLabel} Rescue Cab Reserved`,
+      `Pickup arranged at ${rescue?.bailout_plan?.deboard_station_name ?? (isKolkata ? 'Santragachi Jn' : 'Cuttack Jn')} to ${rescue?.bailout_plan?.destination_station_name ?? destinationCode}.`
     );
   };
 
@@ -41,32 +45,58 @@ export const RescueScreen: React.FC = () => {
       <View style={styles.card}>
         <Text style={styles.label}>CONNECTION GUARD · TRAIN {selectedTrain}</Text>
         <Text style={styles.heading}>Target Destination</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+          <View style={styles.destRow}>
+            {destinations.map((stn) => (
+              <Pressable
+                key={stn.station_code}
+                onPress={() => {
+                  setCabBooked(false);
+                  setDestinationCode(stn.station_code);
+                }}
+                style={[
+                  styles.destChip,
+                  { paddingHorizontal: 12, flex: 0 },
+                  destinationCode === stn.station_code && styles.destChipActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.destChipText,
+                    destinationCode === stn.station_code && styles.destChipTextActive,
+                  ]}
+                >
+                  {stn.station_name} ({stn.station_code})
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+
+        <Text style={[styles.heading, { marginTop: 12 }]}>Transfer Buffer</Text>
         <View style={styles.destRow}>
-          {destinations.map((code) => (
+          {BUFFERS.map((mins) => (
             <Pressable
-              key={code}
-              onPress={() => {
-                setCabBooked(false);
-                setDestinationCode(code);
-              }}
+              key={mins}
+              onPress={() => setTransferBufferMins(mins)}
               style={[
                 styles.destChip,
-                destinationCode === code && styles.destChipActive,
+                transferBufferMins === mins && styles.destChipActive,
               ]}
             >
               <Text
                 style={[
                   styles.destChipText,
-                  destinationCode === code && styles.destChipTextActive,
+                  transferBufferMins === mins && styles.destChipTextActive,
                 ]}
               >
-                {code}
+                {mins}m
               </Text>
             </Pressable>
           ))}
         </View>
 
-        <Text style={[styles.heading, { marginTop: 14 }]}>Boarding Status</Text>
+        <Text style={[styles.heading, { marginTop: 12 }]}>Boarding Status</Text>
         <View style={styles.toggleRow}>
           <Pressable
             onPress={() => setPassengerStatus('PRE_BOARDING')}
@@ -132,7 +162,7 @@ export const RescueScreen: React.FC = () => {
         <View style={styles.lockCard}>
           <Text style={styles.lockTitle}>Safe-Boarding Guardrail Active</Text>
           <Text style={styles.lockBody}>
-            Reach your boarding station by official timetable. Predictive road bailout unlocks once you are On Board.
+            Reach your boarding station by official timetable so you never miss a train that recovers time via slack. Road bailout unlocks once you are On Board.
           </Text>
         </View>
       )}
@@ -158,7 +188,9 @@ export const RescueScreen: React.FC = () => {
               <Text style={styles.metricVal}>
                 {Math.round(rescue.bailout_plan.road_drive_mins)} min
               </Text>
-              <Text style={styles.metricLbl}>NH-16 Drive</Text>
+              <Text style={styles.metricLbl}>
+                {rescue.bailout_plan.highway_name ?? highwayLabel}
+              </Text>
             </View>
             <View style={styles.metricBox}>
               <Text style={[styles.metricVal, { color: '#059669' }]}>
@@ -168,12 +200,22 @@ export const RescueScreen: React.FC = () => {
             </View>
           </View>
 
+          <View style={styles.detailStrip}>
+            <Text style={styles.detailStripText}>
+              Walk exit: {rescue.bailout_plan.station_exit_mins}m · Distance:{' '}
+              {rescue.bailout_plan.road_distance_km ?? 28.4} km · Road ETA:{' '}
+              {formatIstTime(rescue.bailout_plan.final_road_arrival_epoch)}
+            </Text>
+          </View>
+
           <Pressable
             onPress={handleBookCab}
             style={[styles.cabBtn, cabBooked && styles.cabBtnDone]}
           >
             <Text style={styles.cabBtnText}>
-              {cabBooked ? 'NH-16 Rescue Cab Reserved' : 'Reserve NH-16 Rescue Cab'}
+              {cabBooked
+                ? `${highwayLabel} Rescue Cab Reserved ✓`
+                : `Reserve ${highwayLabel} Rescue Cab`}
             </Text>
           </Pressable>
         </View>
@@ -185,40 +227,42 @@ export const RescueScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF9F6' },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
   content: { padding: 16, paddingBottom: 32, gap: 12 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#E5E7EB' },
-  label: { fontSize: 11, fontWeight: '700', color: '#6B7280', letterSpacing: 0.7, marginBottom: 8 },
-  heading: { fontSize: 14, fontWeight: '700', color: '#111827', marginBottom: 8 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0' },
+  label: { fontSize: 11, fontWeight: '800', color: '#64748B', letterSpacing: 0.7, marginBottom: 8 },
+  heading: { fontSize: 13, fontWeight: '700', color: '#0F294A', marginBottom: 8 },
   destRow: { flexDirection: 'row', gap: 8 },
-  destChip: { flex: 1, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', backgroundColor: '#FAF9F6' },
-  destChipActive: { backgroundColor: '#111827', borderColor: '#111827' },
-  destChipText: { fontSize: 13, fontWeight: '700', color: '#374151' },
+  destChip: { flex: 1, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', backgroundColor: '#F8FAFC' },
+  destChipActive: { backgroundColor: '#0F294A', borderColor: '#0F294A' },
+  destChipText: { fontSize: 13, fontWeight: '700', color: '#334155' },
   destChipTextActive: { color: '#FFFFFF' },
-  toggleRow: { flexDirection: 'row', backgroundColor: '#F3F4F6', borderRadius: 10, padding: 3 },
+  toggleRow: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 10, padding: 3 },
   toggleBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
   toggleBtnActive: { backgroundColor: '#FFFFFF' },
-  toggleText: { fontSize: 13, fontWeight: '600', color: '#6B7280' },
-  toggleTextActive: { color: '#111827', fontWeight: '700' },
+  toggleText: { fontSize: 13, fontWeight: '600', color: '#64748B' },
+  toggleTextActive: { color: '#0F294A', fontWeight: '800' },
   survivalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 },
   survivalPct: { fontSize: 30, fontWeight: '800' },
   riskBadge: { fontSize: 12, fontWeight: '800' },
-  barBg: { height: 8, backgroundColor: '#E5E7EB', borderRadius: 4, overflow: 'hidden' },
+  barBg: { height: 8, backgroundColor: '#E2E8F0', borderRadius: 4, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 4 },
-  advisory: { fontSize: 12, color: '#4B5563', marginTop: 10 },
+  advisory: { fontSize: 12, color: '#475569', marginTop: 10, lineHeight: 17 },
   lockCard: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, borderRadius: 14, padding: 14 },
-  lockTitle: { fontSize: 14, fontWeight: '700', color: '#1E40AF', marginBottom: 4 },
-  lockBody: { fontSize: 12, color: '#1E3A8A' },
-  rescueCard: { backgroundColor: '#ECFDF5', borderColor: '#059669', borderWidth: 1.5, borderRadius: 14, padding: 14 },
+  lockTitle: { fontSize: 14, fontWeight: '800', color: '#1E40AF', marginBottom: 4 },
+  lockBody: { fontSize: 12, color: '#1E3A8A', lineHeight: 17 },
+  rescueCard: { backgroundColor: '#ECFDF5', borderColor: '#059669', borderWidth: 1.5, borderRadius: 16, padding: 14 },
   rescueTag: { fontSize: 11, fontWeight: '800', color: '#059669', letterSpacing: 0.7 },
   rescueHeadline: { fontSize: 17, fontWeight: '800', color: '#065F46', marginTop: 4, marginBottom: 6 },
-  rescueBody: { fontSize: 13, color: '#064E3B', marginBottom: 12 },
-  metricsRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  rescueBody: { fontSize: 13, color: '#064E3B', marginBottom: 12, lineHeight: 18 },
+  metricsRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   metricBox: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 10, padding: 10, alignItems: 'center' },
-  metricVal: { fontSize: 14, fontWeight: '800', color: '#111827' },
-  metricLbl: { fontSize: 11, color: '#6B7280', marginTop: 2 },
+  metricVal: { fontSize: 14, fontWeight: '800', color: '#0F294A' },
+  metricLbl: { fontSize: 11, color: '#64748B', marginTop: 2 },
+  detailStrip: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 8, padding: 8, marginBottom: 12, alignItems: 'center' },
+  detailStripText: { fontSize: 11, fontWeight: '700', color: '#065F46' },
   cabBtn: { backgroundColor: '#059669', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   cabBtnDone: { backgroundColor: '#065F46' },
-  cabBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  disclaimer: { fontSize: 11, color: '#6B7280', textAlign: 'center', marginTop: 4 },
+  cabBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  disclaimer: { fontSize: 11, color: '#64748B', textAlign: 'center', marginTop: 4 },
 });

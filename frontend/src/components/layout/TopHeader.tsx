@@ -21,12 +21,31 @@ export const TopHeader: React.FC = () => {
     activeCorridorId,
     activeSnapshot,
     updateSnapshot,
+    triggerRefresh,
     passengerStatus,
     setPassengerStatus,
     drawerOpen,
     setDrawerOpen,
     setCurrentView,
   } = useRailStore();
+
+  const handleCorridorToggle = async () => {
+    const nextId = activeCorridorId === 'SER_HWH_KGP' ? 'ECoR_BHC_PURI' : 'SER_HWH_KGP';
+    try {
+      const res = await fetch('/api/v1/corridor/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ corridor_id: nextId, speed_multiplier: activeSnapshot.speed_multiplier || 1 }),
+      });
+      if (res.ok) {
+        const snap = await res.json();
+        if (snap?.trains) updateSnapshot(snap);
+        triggerRefresh();
+      }
+    } catch {
+      /* ignore network errors */
+    }
+  };
 
   const trainIdentity = getTrainIdentity(selectedTrain, activeSnapshot);
 
@@ -87,9 +106,12 @@ export const TopHeader: React.FC = () => {
           </span>
         </button>
 
-        {/* Static Corridor Badge (visible sm+) */}
-        <div
-          className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-bold shadow-2xs pointer-events-none select-none shrink-0 ${
+        {/* Interactive Corridor Switcher (visible sm+) */}
+        <button
+          type="button"
+          onClick={handleCorridorToggle}
+          title="Click to switch corridor (ECoR Bhadrak–Puri / SER Howrah–Kharagpur)"
+          className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-bold shadow-2xs cursor-pointer transition-opacity hover:opacity-85 shrink-0 ${
             activeCorridorId === 'SER_HWH_KGP'
               ? 'bg-amber-50 text-amber-900 border-amber-300'
               : 'bg-indigo-50 text-indigo-900 border-indigo-200'
@@ -99,7 +121,7 @@ export const TopHeader: React.FC = () => {
           <span className="tabular-nums whitespace-nowrap">
             {activeCorridorId === 'SER_HWH_KGP' ? 'SER • HWH–KGP' : 'ECoR • BHC–PURI'}
           </span>
-        </div>
+        </button>
       </div>
 
       {/* Active Monitored Train Badge (Static Read-Only, lg+) */}
