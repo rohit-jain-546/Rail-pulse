@@ -442,7 +442,7 @@ export function initCorridorMapLayers(
     },
   });
 
-  // Train label with live speed (km/h) for every corridor train
+  // Train label
   map.addLayer({
     id: 'trains-label',
     type: 'symbol',
@@ -451,36 +451,8 @@ export function initCorridorMapLayers(
       'text-field': [
         'case',
         ['get', 'is_target'],
-        [
-          'concat',
-          ['get', 'train_no'],
-          ' • ',
-          ['get', 'train_name'],
-          ' • ',
-          [
-            'case',
-            ['>', ['get', 'speed_kmph'], 0],
-            ['concat', ['to-string', ['get', 'speed_kmph']], ' km/h'],
-            'Halted',
-          ],
-        ],
-        [
-          'concat',
-          ['get', 'train_no'],
-          ' • ',
-          [
-            'case',
-            ['>', ['get', 'speed_kmph'], 0],
-            ['concat', ['to-string', ['get', 'speed_kmph']], ' km/h'],
-            'Halted',
-          ],
-          [
-            'case',
-            ['>', ['get', 'delay_mins'], 0],
-            ['concat', ' (+', ['to-string', ['get', 'delay_mins']], 'm)'],
-            '',
-          ],
-        ],
+        ['concat', ['get', 'train_no'], ' • ', ['get', 'train_name']],
+        ['concat', ['get', 'train_no'], ' (+', ['to-string', ['get', 'delay_mins']], 'm)'],
       ],
       'text-size': 12,
       'text-offset': [1.6, 0],
