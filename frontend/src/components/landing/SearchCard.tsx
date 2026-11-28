@@ -76,10 +76,20 @@ const TrainCardIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6 
 );
 
 export const SearchCard: React.FC = () => {
-  const { language, navigateToDashboardWithTrain, setSelectedTrain, activeCorridorId } = useRailStore();
+  const {
+    language,
+    navigateToDashboardWithTrain,
+    setSelectedTrain,
+    activeCorridorId,
+    updateSnapshot,
+    triggerRefresh,
+  } = useRailStore();
   const t = TRANSLATIONS[language].search;
+  const skipNextSyncRef = useRef(false);
 
   const isKolkata = activeCorridorId === 'SER_HWH_KGP';
+  const ecorStations = useMemo(() => getStationsForCorridor('ECoR_BHC_PURI'), []);
+  const serStations = useMemo(() => getStationsForCorridor('SER_HWH_KGP'), []);
   const corridorStations = useMemo(() => getStationsForCorridor(activeCorridorId), [activeCorridorId]);
   const allCorridorTrains = useMemo(() => getTrainsForCorridor(activeCorridorId), [activeCorridorId]);
 
@@ -115,7 +125,9 @@ export const SearchCard: React.FC = () => {
 
   // Synchronize stations and recent routes on corridor switch
   useEffect(() => {
-    if (isKolkata) {
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+    } else if (isKolkata) {
       setFromStation('HWH');
       setToStation('KGP');
     } else {
@@ -195,14 +207,52 @@ export const SearchCard: React.FC = () => {
     setSearchResults(matches);
   };
 
+  const switchCorridorForStation = async (code: string, isFrom: boolean) => {
+    const isSerStation = serStations.some((s) => s.code === code);
+    const targetCorridor = isSerStation ? 'SER_HWH_KGP' : 'ECoR_BHC_PURI';
+    if (targetCorridor === activeCorridorId) return;
+
+    skipNextSyncRef.current = true;
+    if (isSerStation) {
+      if (isFrom) {
+        setToStation(code === 'KGP' ? 'HWH' : 'KGP');
+      } else {
+        setFromStation(code === 'HWH' ? 'KGP' : 'HWH');
+      }
+    } else {
+      if (isFrom) {
+        setToStation(code === 'BBS' ? 'PURI' : 'BBS');
+      } else {
+        setFromStation(code === 'BHC' ? 'BBS' : 'BHC');
+      }
+    }
+
+    try {
+      const res = await fetch('/api/v1/corridor/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ corridor_id: targetCorridor, speed_multiplier: 1 }),
+      });
+      if (res.ok) {
+        const snap = await res.json();
+        if (snap?.trains) updateSnapshot(snap);
+        triggerRefresh();
+      }
+    } catch {
+      /* ignore network errors */
+    }
+  };
+
   const handleFromChange = (newFrom: string) => {
     setFromStation(newFrom);
     setShowFindPopover(false);
+    void switchCorridorForStation(newFrom, true);
   };
 
   const handleToChange = (newTo: string) => {
     setToStation(newTo);
     setShowFindPopover(false);
+    void switchCorridorForStation(newTo, false);
   };
 
   const handleSwap = () => {
@@ -340,11 +390,20 @@ export const SearchCard: React.FC = () => {
                         <option value="" disabled>
                           {t.fromPlaceholder}
                         </option>
-                        {corridorStations.map((s) => (
-                          <option key={s.code} value={s.code}>
-                            {s.name} ({s.code})
-                          </option>
-                        ))}
+                        <optgroup label="Bhadrak – Puri (ECoR)">
+                          {ecorStations.map((s) => (
+                            <option key={s.code} value={s.code}>
+                              {s.name} ({s.code})
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Howrah – Kharagpur (SER)">
+                          {serStations.map((s) => (
+                            <option key={s.code} value={s.code}>
+                              {s.name} ({s.code})
+                            </option>
+                          ))}
+                        </optgroup>
                       </select>
                       <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                     </div>
@@ -377,11 +436,20 @@ export const SearchCard: React.FC = () => {
                         <option value="" disabled>
                           {t.toPlaceholder}
                         </option>
-                        {corridorStations.map((s) => (
-                          <option key={s.code} value={s.code}>
-                            {s.name} ({s.code})
-                          </option>
-                        ))}
+                        <optgroup label="Bhadrak – Puri (ECoR)">
+                          {ecorStations.map((s) => (
+                            <option key={s.code} value={s.code}>
+                              {s.name} ({s.code})
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Howrah – Kharagpur (SER)">
+                          {serStations.map((s) => (
+                            <option key={s.code} value={s.code}>
+                              {s.name} ({s.code})
+                            </option>
+                          ))}
+                        </optgroup>
                       </select>
                       <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                     </div>

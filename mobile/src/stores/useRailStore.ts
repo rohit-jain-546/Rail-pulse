@@ -64,6 +64,7 @@ interface RailMobileStore {
   selectTrainAndOpen: (trainNo: string) => void;
   setPassengerStatus: (status: 'PRE_BOARDING' | 'ON_BOARD') => void;
   setDestinationCode: (code: string) => void;
+  setTransferBufferMins: (mins: number) => void;
   updateSnapshot: (snapshot: CorridorSnapshot) => void;
   advanceOfflineSim: (elapsedSecs?: number) => void;
   injectLocalDelay: (trainNo: string, addedMins: number) => void;
@@ -111,6 +112,7 @@ export const useRailStore = create<RailMobileStore>((set, get) => ({
     set({ selectedTrain: trainNo, activeTab: 'timeline' }),
   setPassengerStatus: (status) => set({ passengerStatus: status }),
   setDestinationCode: (code) => set({ destinationCode: code }),
+  setTransferBufferMins: (mins) => set({ transferBufferMins: mins }),
   updateSnapshot: (snapshot) => set({ activeSnapshot: snapshot }),
   advanceOfflineSim: (elapsedSecs = 15) =>
     set((state) => {

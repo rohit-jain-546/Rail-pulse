@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { injectTrainDelay, resetCorridor } from '../services/api';
@@ -6,6 +6,7 @@ import { getStationsForCorridor } from '../services/mockFallback';
 import { useRailStore } from '../stores/useRailStore';
 
 const MapWebView = WebView as unknown as React.ComponentType<any>;
+type MapViewPreset = 'my_train' | 'delays_ahead' | 'full_journey';
 
 export const MapScreen: React.FC = () => {
   const {
@@ -18,6 +19,7 @@ export const MapScreen: React.FC = () => {
     resetLocalSim,
   } = useRailStore();
   const webViewRef = useRef<any>(null);
+  const [cameraView, setCameraView] = useState<MapViewPreset>('full_journey');
   const trains = activeSnapshot.trains ?? [];
   const stations = useMemo(
     () => getStationsForCorridor(activeCorridorId),
@@ -31,6 +33,7 @@ export const MapScreen: React.FC = () => {
     const centerLng = isKolkata ? 87.83 : 85.95;
     const centerLat = isKolkata ? 22.45 : 20.46;
     const zoom = isKolkata ? 8.8 : 8.2;
+
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -38,7 +41,7 @@ export const MapScreen: React.FC = () => {
   <link href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.js"></script>
   <style>
-    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #FAF9F6; font-family: sans-serif; }
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #F8FAFC; font-family: sans-serif; }
     .train-pill {
       padding: 4px 8px;
       border-radius: 999px;
@@ -50,13 +53,13 @@ export const MapScreen: React.FC = () => {
       white-space: nowrap;
     }
     .stn-label {
-      background: rgba(255,255,255,0.92);
-      color: #111827;
+      background: rgba(255,255,255,0.94);
+      color: #0F294A;
       padding: 2px 5px;
       border-radius: 4px;
       font-size: 10px;
       font-weight: 700;
-      border: 1px solid #D1D5DB;
+      border: 1px solid #CBD5E1;
     }
   </style>
 </head>
@@ -78,8 +81,8 @@ export const MapScreen: React.FC = () => {
 
     function updateTrains(list) {
       list.forEach((t) => {
-        const lng = t.lon || 85.8829;
-        const lat = t.lat || 20.4625;
+        const lng = t.lon || ${centerLng};
+        const lat = t.lat || ${centerLat};
         const bg = t.current_delay_mins >= 10 ? '#D92D20' : (t.priority_rank === 1 ? '#D97706' : '#059669');
         const label = t.train_no + ' (' + Math.round(t.speed_kmph) + ' km/h)';
         if (!trainMarkers[t.train_no]) {
@@ -114,7 +117,7 @@ export const MapScreen: React.FC = () => {
         id: 'corridor-line-layer',
         type: 'line',
         source: 'corridor-line',
-        paint: { 'line-color': '#111827', 'line-width': 3.5 }
+        paint: { 'line-color': '#0F294A', 'line-width': 3.5 }
       });
 
       STATIONS.forEach((s) => {
@@ -134,6 +137,8 @@ export const MapScreen: React.FC = () => {
         const msg = JSON.parse(event.data);
         if (msg && msg.type === 'TRAINS_UPDATE' && Array.isArray(msg.trains)) {
           updateTrains(msg.trains);
+        } else if (msg && msg.type === 'FOCUS_COORDS') {
+          map.flyTo({ center: [msg.lon, msg.lat], zoom: msg.zoom || 9.8, duration: 700 });
         }
       } catch (e) {}
     }
@@ -148,6 +153,37 @@ export const MapScreen: React.FC = () => {
     const payload = JSON.stringify({ type: 'TRAINS_UPDATE', trains });
     webViewRef.current?.postMessage(payload);
   }, [trains]);
+
+  const handleCameraPreset = (preset: MapViewPreset) => {
+    setCameraView(preset);
+    const isKolkata = activeCorridorId === 'SER_HWH_KGP';
+    if (preset === 'my_train') {
+      const target = trains.find((t) => t.train_no === selectedTrain) ?? trains[0];
+      if (target?.lat && target?.lon) {
+        webViewRef.current?.postMessage(
+          JSON.stringify({ type: 'FOCUS_COORDS', lat: target.lat, lon: target.lon, zoom: 10.2 })
+        );
+      }
+    } else if (preset === 'delays_ahead') {
+      webViewRef.current?.postMessage(
+        JSON.stringify({
+          type: 'FOCUS_COORDS',
+          lat: isKolkata ? 22.42 : 20.43,
+          lon: isKolkata ? 87.86 : 85.86,
+          zoom: 10.5,
+        })
+      );
+    } else {
+      webViewRef.current?.postMessage(
+        JSON.stringify({
+          type: 'FOCUS_COORDS',
+          lat: isKolkata ? 22.45 : 20.46,
+          lon: isKolkata ? 87.83 : 85.95,
+          zoom: isKolkata ? 8.8 : 8.2,
+        })
+      );
+    }
+  };
 
   const handleDelay = () => {
     injectLocalDelay(selectedTrain, 15);
@@ -165,6 +201,35 @@ export const MapScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
+      {/* Top Camera Preset Bar (Matches Website CorridorMap) */}
+      <View style={styles.cameraBar}>
+        {(
+          [
+            { id: 'my_train', label: 'My Train' },
+            { id: 'delays_ahead', label: 'Delays Ahead' },
+            { id: 'full_journey', label: 'Full Corridor' },
+          ] as const
+        ).map((item) => (
+          <Pressable
+            key={item.id}
+            onPress={() => handleCameraPreset(item.id)}
+            style={[
+              styles.camBtn,
+              cameraView === item.id && styles.camBtnActive,
+            ]}
+          >
+            <Text
+              style={[
+                styles.camBtnText,
+                cameraView === item.id && styles.camBtnTextActive,
+              ]}
+            >
+              {item.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
       <MapWebView
         ref={webViewRef}
         originWhitelist={['*']}
@@ -175,9 +240,12 @@ export const MapScreen: React.FC = () => {
       />
 
       <View style={styles.overlayBar}>
-        <Text style={styles.overlayTitle}>
-          MapLibre Radar · {trains.length} Trains · {activeSnapshot.mode}
-        </Text>
+        <View style={styles.legendRow}>
+          <Text style={styles.overlayTitle}>
+            MapLibre Radar · {trains.length} Trains · {activeSnapshot.mode}
+          </Text>
+          <Text style={styles.legendText}>🔴 Delayed  🟡 Priority  🟢 On Time</Text>
+        </View>
         <View style={styles.btnRow}>
           <Pressable style={styles.delayBtn} onPress={handleDelay}>
             <Text style={styles.delayBtnText}>+15m Delay ({selectedTrain})</Text>
@@ -192,23 +260,44 @@ export const MapScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF9F6' },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  cameraBar: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  camBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+  },
+  camBtnActive: { backgroundColor: '#0F294A' },
+  camBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  camBtnTextActive: { color: '#FFFFFF' },
   map: { flex: 1 },
   overlayBar: {
     position: 'absolute',
-    bottom: 16,
-    left: 16,
-    right: 16,
+    bottom: 14,
+    left: 14,
+    right: 14,
     backgroundColor: 'rgba(255, 255, 255, 0.96)',
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#E2E8F0',
   },
-  overlayTitle: { fontSize: 12, fontWeight: '700', color: '#111827', marginBottom: 8 },
+  legendRow: { marginBottom: 8 },
+  overlayTitle: { fontSize: 12, fontWeight: '800', color: '#0F294A' },
+  legendText: { fontSize: 11, color: '#64748B', marginTop: 2 },
   btnRow: { flexDirection: 'row', gap: 8 },
   delayBtn: { flex: 1, backgroundColor: '#FEE2E2', paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
-  delayBtnText: { color: '#D92D20', fontSize: 12, fontWeight: '700' },
-  resetBtn: { backgroundColor: '#F3F4F6', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
-  resetBtnText: { color: '#111827', fontSize: 12, fontWeight: '700' },
+  delayBtnText: { color: '#D92D20', fontSize: 12, fontWeight: '800' },
+  resetBtn: { backgroundColor: '#F1F5F9', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
+  resetBtnText: { color: '#0F294A', fontSize: 12, fontWeight: '800' },
 });
