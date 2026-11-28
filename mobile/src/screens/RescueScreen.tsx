@@ -30,9 +30,23 @@ export const RescueScreen: React.FC = () => {
 
   const handleBookCab = () => {
     setCabBooked(true);
+    const deboardStation =
+      rescue?.bailout_plan?.deboard_station_name ??
+      (activeCorridorId === 'SER_HWH_KGP' ? 'Santragachi Junction' : 'Cuttack Junction');
+    const targetDest =
+      rescue?.bailout_plan?.destination_station_name ??
+      (activeCorridorId === 'SER_HWH_KGP'
+        ? destinationCode === 'KGP'
+          ? 'Kharagpur Junction'
+          : 'Howrah Junction'
+        : destinationCode === 'PURI'
+          ? 'Puri Terminus'
+          : 'Bhubaneswar');
+    const highway =
+      activeCorridorId === 'SER_HWH_KGP' ? 'NH-116 / Kona Expressway' : 'NH-16';
     Alert.alert(
-      'NH-16 Rescue Cab Reserved (Demo)',
-      `Pickup arranged at ${rescue?.bailout_plan?.deboard_station_name ?? 'Cuttack Junction'} to ${rescue?.bailout_plan?.destination_station_name ?? destinationCode}.`
+      `${highway} Rescue Cab Reserved (Demo)`,
+      `Pickup arranged at ${deboardStation} to ${targetDest}.`
     );
   };
 

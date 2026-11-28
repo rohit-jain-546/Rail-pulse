@@ -25,7 +25,7 @@ export function getTrainPopupHtml(props: {
   const delay = Math.round(Number(props.delay_mins) || 0);
   const speed = Math.round(Number(props.speed_kmph) || 0);
   const curStation = escapeHtml(props.current_station);
-  const nxtStation = escapeHtml(props.next_station || 'BBS');
+  const nxtStation = escapeHtml(props.next_station || 'En route');
 
   const safeTrainId = String(props.train_no).replace(/[^a-zA-Z0-9_-]/g, '');
 

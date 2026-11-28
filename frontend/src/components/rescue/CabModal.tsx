@@ -92,7 +92,9 @@ export const CabModal: React.FC = () => {
     : 'Cab Dispatched to CTC Gate 2';
 
   const dispatchDesc = isKolkata
-    ? `Your driver Subhash Mondal is waiting at Santragachi Junction Kona Expressway Gate. Estimated road journey: ${driveMins} minutes to ${destName}.`
+    ? (plan?.deboard_station_code === 'MCA'
+        ? `Your driver Subhash Mondal is waiting at Mecheda Junction Gate 1. Estimated road journey: ${driveMins} minutes to ${destName}.`
+        : `Your driver Subhash Mondal is waiting at Santragachi Junction Kona Expressway Gate. Estimated road journey: ${driveMins} minutes to ${destName}.`)
     : isKhurda
     ? `Your driver Rajesh Sahu is waiting at Khurda Road Junction Portico Gate 1. Estimated road journey: ${driveMins} minutes to ${destName}.`
     : `Your driver Rajesh Sahu is waiting at Cuttack Junction Exit Gate 2. Estimated road journey: ${driveMins} minutes to ${destName}.`;
